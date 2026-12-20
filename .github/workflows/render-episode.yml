@@ -20,6 +20,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+      - name: Install media verification tools
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffprobe -version
       - run: node scripts/check-episode.mjs history-of-money
       - run: bash scripts/setup-kit.sh
       - name: Stage tracked episode
