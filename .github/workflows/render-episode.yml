@@ -1,0 +1,46 @@
+name: Render episode preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['shorts/history-of-money/**/*.ts', 'shorts/history-of-money/**/*.tsx']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: node scripts/check-episode.mjs history-of-money
+      - run: bash scripts/setup-kit.sh
+      - name: Stage tracked episode
+        run: |
+          mkdir -p vendor/cartoon-shorts-kit/shorts/history-of-money
+          cp -a shorts/history-of-money/. vendor/cartoon-shorts-kit/shorts/history-of-money/
+      - name: Validate scene
+        working-directory: vendor/cartoon-shorts-kit
+        run: |
+          npm run typecheck
+          mkdir -p out
+          npx esbuild shorts/history-of-money/checks.ts --bundle --platform=node --outfile=out/episode-checks.cjs
+          node out/episode-checks.cjs
+      - name: Render preview still and 3-second sample
+        working-directory: vendor/cartoon-shorts-kit
+        run: |
+          npx remotion still shorts/history-of-money/index.ts HistoryOfMoney out/money.png --frame=30 --scale=0.5 --gl=swangle --timeout=120000
+          npx remotion render shorts/history-of-money/index.ts HistoryOfMoney out/money-preview.mp4 --frames=0-89 --scale=0.5 --gl=swangle --concurrency=2 --timeout=120000
+      - name: Verify media
+        working-directory: vendor/cartoon-shorts-kit
+        run: |
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of json out/money-preview.mp4 > out/media.json
+          node -e 'const p=require("./out/media.json");const s=p.streams[0];if(s.width!==540||s.height!==960||s.r_frame_rate!=="30/1"||Math.abs(Number(p.format.duration)-3)>0.1)process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history-of-money-preview
+          path: vendor/cartoon-shorts-kit/out/money*
+          if-no-files-found: error
+          retention-days: 3
