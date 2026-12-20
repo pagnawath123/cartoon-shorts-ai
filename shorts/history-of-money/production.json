@@ -1,0 +1,12 @@
+{
+  "slug": "history-of-money",
+  "composition": "HistoryOfMoney",
+  "durationInFrames": 1800,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "language": "en",
+  "status": "draft",
+  "voice": "pending",
+  "entry": "index.ts"
+}
