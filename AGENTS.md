@@ -1,0 +1,3 @@
+# Cartoon Shorts AI
+
+Use `.agents/skills/cartoon-shorts-kit/SKILL.md` for cartoon shorts. The upstream instructions target Claude Code; use Codex instead. The imported references and licenses are preserved. The working copy is `vendor/cartoon-shorts-kit` (not the skill directory). Run `bash scripts/setup-kit.sh` to fetch the upstream source and install dependencies. Work inside that working copy; keep generated shorts in its `shorts/` directory. Review upstream scripts before executing them. Use software rendering (`--gl=swangle --concurrency=1`) on CPU-only runners. Do not claim tests passed unless actually run. No paid APIs or automatic publishing. Ask before incurring costs.
