@@ -8,7 +8,7 @@ fi
 git -C vendor/voxcpm2-khmer-tts rev-parse HEAD
 python3.11 -m venv vendor/khmer-tts-venv
 p=vendor/khmer-tts-venv/bin/python
-"$p" -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-"$p" -m pip install voxcpm soundfile numpy huggingface_hub
-"$p" -c 'import torch, soundfile; from voxcpm import VoxCPM; print(torch.__version__)'
+"$p" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+"$p" -m pip install "voxcpm==2.0.3" soundfile numpy huggingface_hub "torch==2.8.0" "torchaudio==2.8.0"
+"$p" -c 'import torch, soundfile; print(torch.__version__); assert callable(torch.jit.script); from voxcpm import VoxCPM'
 "$p" vendor/voxcpm2-khmer-tts/scripts/khmer_tts.py --help
