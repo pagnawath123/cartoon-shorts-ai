@@ -1,0 +1,59 @@
+name: Khmer episode preview
+on:
+  push:
+    branches: [main]
+    paths: [render-request.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: khmer-episode-preview
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/episode.py prepare
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install media tools and Khmer font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          fc-match 'Noto Sans Khmer'
+      - name: Install Khmer TTS
+        run: bash scripts/setup-khmer-tts.sh
+      - name: Generate Khmer narration
+        env:
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+        run: |
+          vendor/khmer-tts-venv/bin/python vendor/voxcpm2-khmer-tts/scripts/khmer_tts.py --model ravuthz/VoxCPM2-khmer --device cpu --no-optimize --batch-json out/lines.json --output-dir out/voice --merge-output out/raw.wav --sentence-pause-ms 250
+      - run: python scripts/episode.py align
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khmer-voice
+          path: |
+            out/narration.wav
+            out/khmer.srt
+          if-no-files-found: error
+          retention-days: 3
+      - run: bash scripts/setup-kit.sh
+      - run: python scripts/episode.py render
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khmer-preview
+          path: |
+            out/preview.mp4
+            out/media-check.json
+          if-no-files-found: error
+          retention-days: 3
+
