@@ -1,9 +1,14 @@
 name: Render episode preview
 on:
   workflow_dispatch:
+    inputs:
+      full_export:
+        description: 'Render full 60-second MP4 after approval and quota check'
+        type: boolean
+        default: false
   push:
-    branches: [main]
-    paths: ['shorts/history-of-money/**/*.ts', 'shorts/history-of-money/**/*.tsx']
+    branches: [main, 'chatgpt/history-of-money']
+    paths: ['shorts/history-of-money/**/*.ts', 'shorts/history-of-money/**/*.tsx', '.github/workflows/render-episode.yml']
 permissions:
   contents: read
 jobs:
@@ -42,5 +47,19 @@ jobs:
         with:
           name: history-of-money-preview
           path: vendor/cartoon-shorts-kit/out/money*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Full export after approval
+        if: github.event_name == 'workflow_dispatch' && inputs.full_export
+        working-directory: vendor/cartoon-shorts-kit
+        run: |
+          npx remotion render shorts/history-of-money/index.ts HistoryOfMoney out/history-of-money.mp4 --gl=swangle --concurrency=2 --timeout=120000
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of json out/history-of-money.mp4 > out/full-media.json
+          node -e 'const p=require("./out/full-media.json");const s=p.streams[0];if(s.width!==1080||s.height!==1920||s.r_frame_rate!=="30/1"||Math.abs(Number(p.format.duration)-60)>0.1)process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.full_export
+        with:
+          name: history-of-money-full
+          path: vendor/cartoon-shorts-kit/out/history-of-money.mp4
           if-no-files-found: error
           retention-days: 3
